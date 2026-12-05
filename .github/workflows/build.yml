@@ -121,7 +121,7 @@ jobs:
           name: muster-${{ matrix.label }}
           path: ${{ matrix.bundle_glob }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
   release:
     name: Draft release
@@ -143,4 +143,5 @@ jobs:
         with:
           draft: true
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: installers/*
