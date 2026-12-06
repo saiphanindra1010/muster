@@ -1,309 +1,731 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-US">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Muster</title>
-  <meta name="description" content="Muster is a desktop app for a small team of bots. Name one, give it a task, and it keeps working while you are away." />
+  <title>Muster | Personal Bot Coworkers for macOS, Windows, and Linux</title>
+  <meta name="description" content="Download Muster, the free local-first desktop app for macOS, Windows, and Linux. Create personal bot coworkers, assign tasks, and keep working while they do." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://saiphanindra1010.github.io/muster/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Muster" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Muster | Personal Bot Coworkers for macOS, Windows, and Linux" />
+  <meta property="og:description" content="Muster is a free local-first desktop app for macOS, Windows, and Linux. Create bot coworkers with their own names, faces, personas, skills, and tools." />
+  <meta property="og:url" content="https://saiphanindra1010.github.io/muster/" />
+  <meta property="og:image" content="https://saiphanindra1010.github.io/muster/screenshots/home.png" />
+  <meta property="og:image:alt" content="Screenshot of the Muster home screen showing its bot roster" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Muster | Personal Bot Coworkers for macOS, Windows, and Linux" />
+  <meta name="twitter:description" content="Muster is a free local-first desktop app for macOS, Windows, and Linux. Create bot coworkers with their own names, faces, personas, skills, and tools." />
+  <meta name="twitter:image" content="https://saiphanindra1010.github.io/muster/screenshots/home.png" />
+  <meta name="twitter:image:alt" content="Screenshot of the Muster home screen showing its bot roster" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%23171922'/%3E%3Ccircle cx='174' cy='174' r='62' fill='%23b6e3f4'/%3E%3Ccircle cx='338' cy='174' r='62' fill='%23c0aede'/%3E%3Ccircle cx='174' cy='338' r='62' fill='%23ffdfbf'/%3E%3Ccircle cx='338' cy='338' r='62' fill='%23ffd5dc'/%3E%3C/svg%3E" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Muster",
+      "description": "Muster is a free local-first desktop app for macOS, Windows, and Linux. Create bot coworkers with their own names, faces, personas, skills, and tools.",
+      "url": "https://saiphanindra1010.github.io/muster/",
+      "downloadUrl": "https://github.com/saiphanindra1010/muster/releases/latest",
+      "operatingSystem": "macOS, Windows, Linux",
+      "applicationCategory": "ProductivityApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "screenshot": "https://saiphanindra1010.github.io/muster/screenshots/home.png"
+    }
+  </script>
   <script>
+    // Appearance before first paint. Same key the toggle below writes.
     (function () {
-      var choice = localStorage.getItem("muster.site.theme");
-      var dark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      var theme = "dark";
+      try {
+        var choice = localStorage.getItem("muster.site.theme");
+        var systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        theme = choice === "light" ? "light" : choice === "dark" ? "dark" : (systemDark ? "dark" : "light");
+      } catch (e) { /* storage unavailable: fall back to dark */ }
+      document.documentElement.dataset.theme = theme;
     })();
   </script>
   <style>
+    /* Muster site - the app's own tokens (src/styles.css) and rules:
+       calm opaque surfaces, black/white actions, color only for meaning.
+       Light is the dark twin's mirror. Flat surfaces only. */
     :root {
       color-scheme: dark;
-      --bg: #000;
+      --bg: #000000;
       --sidebar: #0a0a0a;
       --panel: #141414;
       --panel-2: #1c1c1c;
-      --line: #2a2a2a;
-      --line-soft: #1f1f1f;
+      --fill: rgba(255, 255, 255, 0.06);
+      --hover: rgba(255, 255, 255, 0.07);
+      --line: rgba(255, 255, 255, 0.10);
+      --line-soft: rgba(255, 255, 255, 0.06);
+      --ghost-line: rgba(255, 255, 255, 0.18);
       --txt: #f4f4f5;
+      --strong: #ffffff;
       --dim: #b4b4be;
-      --faint: #8d8d98;
-      --primary-bg: #fff;
-      --primary-fg: #000;
-      --ghost-line: #3a3a3a;
-      --shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      --faint: #9c9ca8;
+      --primary-bg: #ffffff;
+      --primary-fg: #000000;
+      --sel: rgba(255, 255, 255, 0.16);
+      --focus: rgba(255, 255, 255, 0.70);
+      --green: #3ddc84;
+      --amber: #ffbd59;
+      --violet: #c0aede;
+      --ok-bg: rgba(61, 220, 132, 0.12);
+      --shadow-shot: 0 24px 80px rgba(0, 0, 0, 0.45);
     }
     :root[data-theme="light"] {
       color-scheme: light;
-      --bg: #fff;
+      --bg: #ffffff;
       --sidebar: #f7f7f8;
-      --panel: #fff;
-      --panel-2: #f3f3f4;
-      --line: #e4e4e7;
-      --line-soft: #ececef;
-      --txt: #111;
-      --dim: #3f3f46;
-      --faint: #71717a;
-      --primary-bg: #111;
-      --primary-fg: #fff;
-      --ghost-line: #d4d4d8;
-      --shadow: 0 24px 80px rgba(0, 0, 0, 0.08);
+      --panel: #ffffff;
+      --panel-2: #f3f3f6;
+      --fill: rgba(20, 20, 43, 0.06);
+      --hover: rgba(20, 20, 43, 0.05);
+      --line: rgba(20, 20, 43, 0.12);
+      --line-soft: rgba(20, 20, 43, 0.07);
+      --ghost-line: rgba(20, 20, 43, 0.18);
+      --txt: #1c1c22;
+      --strong: #0f0f13;
+      --dim: #55565e;
+      --faint: #63646f;
+      --primary-bg: #111111;
+      --primary-fg: #ffffff;
+      --sel: rgba(0, 0, 0, 0.08);
+      --focus: rgba(0, 0, 0, 0.55);
+      --green: #128a4d;
+      --amber: #9a6700;
+      --violet: #7b5bd6;
+      --ok-bg: #e6f7ee;
+      --shadow-shot: 0 24px 60px rgba(20, 20, 43, 0.10);
     }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     html, body { margin: 0; padding: 0; }
     body {
-      min-height: 100vh;
       background: var(--bg);
       color: var(--txt);
-      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       letter-spacing: -0.011em;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
+    ::selection { background: var(--sel); }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     a { color: inherit; }
-    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+
+    /* ---------- header ---------- */
     header {
-      display: flex; align-items: center; gap: 16px;
-      height: 64px;
+      position: sticky; top: 0; z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line-soft);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; }
-    .mark {
-      width: 28px; height: 28px; border-radius: 7px; background: #171922;
-      display: grid; place-items: center;
+    .header-in { display: flex; align-items: center; gap: 28px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; flex: none; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 7px; background: #171922; flex: none;
+      display: flex; align-items: center; justify-content: center;
     }
-    .mark svg { width: 22px; height: 22px; display: block; }
-    nav { margin-left: auto; display: flex; align-items: center; gap: 18px; }
-    nav a { color: var(--dim); text-decoration: none; font-size: 14px; }
-    nav a:hover { color: var(--txt); }
-    .theme {
-      border: 1px solid var(--line); background: transparent; color: var(--dim);
-      border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer;
+    .brand-mark svg { width: 19px; height: 19px; display: block; }
+    .brand b { font-size: 14px; font-weight: 650; letter-spacing: -0.1px; color: var(--strong); }
+    nav.main-nav { display: flex; align-items: center; gap: 22px; }
+    nav.main-nav a { color: var(--dim); font-size: 13.5px; font-weight: 550; text-decoration: none; }
+    nav.main-nav a:hover { color: var(--txt); }
+    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex: none; }
+    .header-actions .github-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--dim); font-size: 13.5px; font-weight: 550; text-decoration: none;
     }
-    .theme:hover { color: var(--txt); }
-    .hero { padding: 72px 0 28px; text-align: center; }
-    h1 {
-      margin: 18px 0 12px; font-size: clamp(40px, 6vw, 68px);
-      line-height: 1.02; letter-spacing: -0.045em; font-weight: 640;
+    .header-actions .github-link:hover { color: var(--txt); }
+    /* Appearance control - the same segmented pill as the app sidebar. */
+    .appearance {
+      display: flex; gap: 2px; padding: 2px;
+      border-radius: 8px; background: var(--fill); border: 1px solid var(--line-soft);
     }
-    .lede { margin: 0 auto; max-width: 520px; color: var(--dim); font-size: 18px; }
-    .actions { display: flex; justify-content: center; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
+    .appearance button {
+      border: none; background: transparent; color: var(--dim);
+      font: inherit; font-size: 11px; font-weight: 600;
+      padding: 4px 9px; border-radius: 6px; cursor: pointer;
+    }
+    .appearance button:hover { color: var(--txt); }
+    .appearance button.on { background: var(--panel-2); color: var(--txt); }
+
+    /* ---------- buttons ---------- */
     .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 620;
-      text-decoration: none; border: 1px solid transparent;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 9px; padding: 10px 18px;
+      font-size: 14px; font-weight: 650; line-height: 1.2;
+      text-decoration: none; border: 1px solid transparent; cursor: pointer;
+      transition: background-color 0.13s ease, filter 0.13s ease, border-color 0.13s ease;
     }
     .btn-primary { background: var(--primary-bg); color: var(--primary-fg); }
+    .btn-primary:hover { filter: brightness(0.94); }
     .btn-ghost { background: transparent; color: var(--txt); border-color: var(--ghost-line); }
-    .btn:hover { filter: brightness(0.94); }
-    .stage { padding: 28px 0 20px; }
-    .frame {
-      background: var(--sidebar); border: 1px solid var(--line); border-radius: 16px;
-      box-shadow: var(--shadow); overflow: hidden; display: grid;
-      grid-template-columns: 240px 1fr; min-height: 420px; text-align: left;
+    .btn-ghost:hover { background: var(--hover); }
+    .btn-sm { padding: 7px 13px; font-size: 13px; }
+    .btn svg { flex: none; }
+
+    /* ---------- hero ---------- */
+    .hero { padding: 76px 0 0; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--faint); margin: 0 0 18px;
     }
-    .side { border-right: 1px solid var(--line-soft); padding: 14px 12px; }
-    .side-top { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 640; margin-bottom: 12px; }
-    .online { margin-left: auto; color: var(--faint); font-weight: 500; font-size: 12px; }
-    .online i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3ddc6a; margin-right: 5px; }
-    .newbot {
-      width: 100%; border: 0; border-radius: 9px; background: var(--primary-bg); color: var(--primary-fg);
-      padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 620;
+    .eyebrow svg { width: 15px; height: 15px; display: block; flex: none; }
+    .hero h1 {
+      margin: 0; max-width: 760px;
+      font-size: clamp(34px, 5vw, 54px); line-height: 1.08;
+      font-weight: 650; letter-spacing: -0.03em; color: var(--strong);
+      text-wrap: balance;
     }
-    .label { margin: 16px 6px 8px; font-size: 11px; letter-spacing: 0.06em; color: var(--faint); }
-    .row { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 8px; }
-    .row b { display: block; font-size: 13px; font-weight: 600; }
-    .row span { display: block; font-size: 12px; color: var(--faint); }
-    .face { width: 28px; height: 28px; flex: none; }
-    .main { padding: 48px 32px; display: grid; place-items: center; text-align: center; }
-    .main h2 { margin: 14px 0 6px; font-size: 28px; letter-spacing: -0.03em; }
-    .main p { margin: 0; color: var(--dim); font-size: 14px; }
-    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px auto 0; width: min(560px, 100%); }
-    .card {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-      padding: 12px; text-align: left; display: flex; gap: 10px; align-items: center;
+    .hero .lede {
+      margin: 20px 0 0; max-width: 620px;
+      font-size: 17.5px; line-height: 1.6; color: var(--dim);
     }
-    .card b { display: block; font-size: 13px; }
-    .card span { display: block; color: var(--faint); font-size: 12px; }
-    section { padding: 64px 0; }
-    h3 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.03em; }
-    .section-lede { margin: 0 0 22px; color: var(--dim); max-width: 460px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .feature, .platform {
-      border: 1px solid var(--line); border-radius: 14px; padding: 18px;
-      background: var(--panel);
+    .hero .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 30px; }
+    .hero-meta { margin: 14px 0 0; font-size: 13px; color: var(--faint); }
+    /* Real product screenshot, window titlebar cropped (32 of 1280px rows).
+       Container keeps the cropped aspect ratio so nothing shifts. */
+    .shot {
+      margin: 52px 0 0;
+      border: 1px solid var(--line); border-radius: 14px;
+      overflow: hidden; background: var(--sidebar);
+      box-shadow: var(--shadow-shot);
+      aspect-ratio: 1280 / 820;
     }
-    .feature p, .platform p { margin: 6px 0 0; color: var(--dim); font-size: 14px; }
-    .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .platform b { font-size: 16px; }
-    .file { display: inline-block; margin-top: 12px; font-size: 12px; color: var(--faint); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-    footer {
-      border-top: 1px solid var(--line-soft); padding: 22px 0 40px;
-      display: flex; justify-content: space-between; gap: 12px; color: var(--faint); font-size: 13px;
+    .shot img { display: block; width: 100%; height: auto; margin-top: -2.5%; }
+
+    /* ---------- facts strip ---------- */
+    .facts { margin-top: 64px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+    .facts-in { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .fact { padding: 20px 22px 22px 0; }
+    .fact + .fact { padding-left: 22px; border-left: 1px solid var(--line-soft); }
+    .fact:last-child { padding-right: 0; }
+    .fact dt {
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--faint); margin: 0 0 5px;
     }
-    footer a { color: var(--dim); }
-    @media (max-width: 800px) {
-      .frame { grid-template-columns: 1fr; }
-      .side { display: none; }
-      .grid, .platforms, .cards { grid-template-columns: 1fr; }
-      .hero { padding-top: 36px; }
-      nav .hide-sm { display: none; }
+    .fact dd { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--dim); }
+
+    /* ---------- sections ---------- */
+    section { padding: 88px 0 0; }
+    .section-grid { display: grid; grid-template-columns: 340px 1fr; gap: 56px; }
+    .section-grid h2, .split-copy h2, .install-head h2 {
+      margin: 0; font-size: clamp(26px, 3vw, 34px); line-height: 1.18;
+      font-weight: 650; letter-spacing: -0.025em; color: var(--strong);
+      text-wrap: balance;
     }
+    .section-grid .intro, .split-copy .intro, .install-head .intro {
+      margin: 14px 0 0; font-size: 15.5px; line-height: 1.65; color: var(--dim);
+    }
+    .install-head { max-width: 640px; }
+    .install-head p.intro { margin-bottom: 0; }
+
+    /* How it works - numbered rows, hairlines, no boxes. */
+    .steps { list-style: none; margin: 0; padding: 0; }
+    .steps li {
+      display: grid; grid-template-columns: 44px 1fr; gap: 18px;
+      padding: 22px 0; border-top: 1px solid var(--line-soft);
+    }
+    .steps li:first-child { padding-top: 4px; border-top: none; }
+    .steps li:last-child { padding-bottom: 0; }
+    .step-no {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px; color: var(--faint); padding-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .steps h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 640; letter-spacing: -0.01em; color: var(--strong); }
+    .steps p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--dim); max-width: 560px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 1px; margin: 0 1px; }
+    .dot.working { background: var(--green); }
+    .dot.waiting { background: var(--amber); }
+    .dot.replied { background: var(--violet); }
+
+    /* Features - name left, description right, one hairline per row. */
+    .feature-list { margin: 0; }
+    .feature {
+      display: grid; grid-template-columns: 300px 1fr; gap: 40px;
+      padding: 24px 0; border-top: 1px solid var(--line-soft);
+    }
+    .feature:first-of-type { border-top: none; padding-top: 4px; }
+    .feature:last-of-type { padding-bottom: 0; }
+    .feature-name { display: flex; gap: 11px; align-items: flex-start; }
+    .feature-name svg { flex: none; margin-top: 2px; color: var(--dim); }
+    .feature-name h3 { margin: 0; font-size: 15.5px; font-weight: 630; letter-spacing: -0.01em; color: var(--strong); }
+    .feature p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--dim); max-width: 560px; }
+    .feature p + p { margin-top: 8px; }
+    .feature code {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px;
+      background: var(--panel-2); border: 1px solid var(--line-soft);
+      border-radius: 6px; padding: 1px 6px; color: var(--txt);
+    }
+
+    /* Apps split */
+    .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; }
+    .app-list { list-style: none; margin: 26px 0 0; padding: 0; }
+    .app-list li {
+      display: flex; justify-content: space-between; gap: 20px;
+      padding: 11px 0; border-top: 1px solid var(--line-soft);
+      font-size: 14px;
+    }
+    .app-list li:last-child { border-bottom: 1px solid var(--line-soft); }
+    .app-list b { font-weight: 620; color: var(--txt); flex: none; }
+    .app-list span { color: var(--dim); text-align: right; }
+    .split .shot { margin: 0; }
+
+    /* ---------- install ---------- */
+    .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+    .platform {
+      background: var(--panel); border: 1px solid var(--line-soft); border-radius: 14px;
+      padding: 22px; display: flex; flex-direction: column;
+    }
+    .platform-head { display: flex; align-items: center; gap: 8px; }
+    .platform h3 { margin: 0; font-size: 16.5px; font-weight: 640; letter-spacing: -0.01em; color: var(--strong); }
+    .your-system {
+      font-size: 11px; font-weight: 650; color: var(--green);
+      background: var(--ok-bg); border-radius: 999px; padding: 2px 9px;
+    }
+    .platform p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--dim); }
+    .file-row {
+      margin: 18px 0 16px; padding-top: 15px; border-top: 1px solid var(--line-soft);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px; color: var(--faint);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .file-row .file-size { color: var(--faint); }
+    .platform .btn { margin-top: auto; width: 100%; }
+    .platform.recommended { border-color: var(--ghost-line); }
+    .install-notes { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; }
+    .install-notes p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--faint); max-width: 720px; }
+    .install-notes a { color: var(--dim); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .install-notes a:hover { color: var(--txt); }
+
+    /* ---------- footer ---------- */
+    footer { margin-top: 96px; border-top: 1px solid var(--line-soft); padding: 28px 0 40px; }
+    .footer-in { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .footer-brand { display: flex; flex-direction: column; gap: 8px; }
+    .footer-brand .brand { width: fit-content; }
+    .footer-brand p { margin: 0; font-size: 13px; color: var(--faint); }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; padding-top: 6px; }
+    .footer-links a { color: var(--dim); font-size: 13.5px; font-weight: 550; text-decoration: none; }
+    .footer-links a:hover { color: var(--txt); }
+
+    /* ---------- small screens ---------- */
+    @media (max-width: 960px) {
+      .section-grid { grid-template-columns: 1fr; gap: 28px; }
+      .split { grid-template-columns: 1fr; gap: 32px; }
+      .split .shot { order: 2; }
+      .facts-in { grid-template-columns: 1fr 1fr; }
+      .fact:nth-child(3) { border-left: none; padding-left: 0; }
+      .fact { padding: 18px 18px 18px 0; }
+      .fact + .fact { padding-left: 18px; }
+      .fact:nth-child(3) + .fact { padding-left: 18px; }
+      .fact:nth-child(3), .fact:nth-child(4) { border-top: 1px solid var(--line-soft); }
+      .platforms { grid-template-columns: 1fr; }
+      .feature { grid-template-columns: 1fr; gap: 8px; }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: calc(100% - 36px); }
+      nav.main-nav { display: none; }
+      .header-actions .github-link { display: none; }
+      .header-in { gap: 12px; }
+      .hero { padding-top: 52px; }
+      .hero .lede { font-size: 16px; }
+      .shot { margin-top: 40px; }
+      section { padding-top: 64px; }
+      .app-list li { flex-direction: column; gap: 2px; }
+      .app-list span { text-align: left; }
+      footer { margin-top: 72px; }
+    }
+    @media (max-width: 480px) {
+      .facts-in { grid-template-columns: 1fr; }
+      .fact { border-left: none !important; padding: 16px 0 !important; }
+      .fact + .fact { border-top: 1px solid var(--line-soft); }
+      .hero .actions .btn { flex: 1 1 auto; }
+      .appearance button { padding: 4px 7px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      * { scroll-behavior: auto !important; }
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+    @media (prefers-contrast: more) {
+      :root { --dim: #d6d6de; --faint: #b8b8c2; --line: rgba(255, 255, 255, 0.24); --line-soft: rgba(255, 255, 255, 0.16); --ghost-line: rgba(255, 255, 255, 0.40); }
+      :root[data-theme="light"] { --dim: #3c3d46; --faint: #4b4c57; --line: rgba(20, 20, 43, 0.28); --line-soft: rgba(20, 20, 43, 0.18); --ghost-line: rgba(20, 20, 43, 0.40); }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="brand" href="#top">
-        <span class="mark" aria-hidden="true">
+  <header>
+    <div class="wrap header-in">
+      <a class="brand" href="#top" aria-label="Muster home">
+        <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 512 512"><circle cx="174" cy="174" r="62" fill="#b6e3f4"/><circle cx="338" cy="174" r="62" fill="#c0aede"/><circle cx="174" cy="338" r="62" fill="#ffdfbf"/><circle cx="338" cy="338" r="62" fill="#ffd5dc"/></svg>
         </span>
-        Muster
+        <b>Muster</b>
       </a>
-      <nav>
-        <a class="hide-sm" href="#how">How it works</a>
-        <a class="hide-sm" href="#platforms">Platforms</a>
-        <a href="https://github.com/saiphanindra1010/muster">GitHub</a>
-        <button class="theme" type="button" id="theme">Theme</button>
+      <nav class="main-nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#apps">Apps</a>
+        <a href="#install">Install</a>
       </nav>
-    </header>
-
-    <main class="hero" id="top">
-      <span class="mark" style="width:52px;height:52px;border-radius:12px;margin:0 auto;">
-        <svg viewBox="0 0 512 512" style="width:40px;height:40px"><circle cx="174" cy="174" r="62" fill="#b6e3f4"/><circle cx="338" cy="174" r="62" fill="#c0aede"/><circle cx="174" cy="338" r="62" fill="#ffdfbf"/><circle cx="338" cy="338" r="62" fill="#ffd5dc"/></svg>
-      </span>
-      <h1>Talk to your bots</h1>
-      <p class="lede">A small team of bots on your computer. Name one, give it a task, and it keeps working while you are away.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/saiphanindra1010/muster/releases">Get the app</a>
-        <a class="btn btn-ghost" href="#platforms">Mac, Windows, Linux</a>
-      </div>
-    </main>
-
-    <div class="stage" aria-hidden="true">
-      <div class="frame">
-        <aside class="side">
-          <div class="side-top">
-            <span class="mark"><svg viewBox="0 0 512 512"><circle cx="174" cy="174" r="62" fill="#b6e3f4"/><circle cx="338" cy="174" r="62" fill="#c0aede"/><circle cx="174" cy="338" r="62" fill="#ffdfbf"/><circle cx="338" cy="338" r="62" fill="#ffd5dc"/></svg></span>
-            Muster
-            <span class="online"><i></i>online</span>
-          </div>
-          <button class="newbot" tabindex="-1">+ New bot</button>
-          <div class="label">YOUR TEAM</div>
-          <div class="row">
-            <svg class="face" viewBox="0 0 120 120"><ellipse cx="60" cy="64" rx="50" ry="36" fill="#ec4899"/><rect x="42" y="50" width="12" height="26" rx="6" fill="#7a244c"/><rect x="66" y="50" width="12" height="26" rx="6" fill="#7a244c"/></svg>
-            <div><b>Movie Scout</b><span>Ready for a task.</span></div>
-          </div>
-          <div class="row">
-            <svg class="face" viewBox="0 0 120 120"><path fill="#a855f7" d="M36 82C16 82 10 62 26 54C22 32 46 26 58 42C68 24 98 30 98 52C116 54 114 82 92 82Z"/><rect x="42" y="48" width="12" height="22" rx="6" fill="#4c2670"/><rect x="64" y="48" width="12" height="22" rx="6" fill="#4c2670"/></svg>
-            <div><b>Code Reviewer</b><span>Ready for a task.</span></div>
-          </div>
-          <div class="row">
-            <svg class="face" viewBox="0 0 120 120"><circle cx="60" cy="62" r="46" fill="#3b82f6"/><rect x="42" y="50" width="12" height="26" rx="6" fill="#1e3a8a"/><rect x="66" y="50" width="12" height="26" rx="6" fill="#1e3a8a"/></svg>
-            <div><b>Research Partner</b><span>Ready for a task.</span></div>
-          </div>
-        </aside>
-        <div class="main">
-          <span class="mark" style="width:44px;height:44px;border-radius:10px;">
-            <svg viewBox="0 0 512 512" style="width:34px;height:34px"><circle cx="174" cy="174" r="62" fill="#b6e3f4"/><circle cx="338" cy="174" r="62" fill="#c0aede"/><circle cx="174" cy="338" r="62" fill="#ffdfbf"/><circle cx="338" cy="338" r="62" fill="#ffd5dc"/></svg>
-          </span>
-          <h2>Talk to your bots</h2>
-          <p>Pick a bot and give it a task. It keeps working while you are away.</p>
-          <div class="cards">
-            <div class="card">
-              <svg class="face" viewBox="0 0 120 120"><ellipse cx="60" cy="64" rx="50" ry="36" fill="#ec4899"/><rect x="42" y="50" width="12" height="26" rx="6" fill="#7a244c"/><rect x="66" y="50" width="12" height="26" rx="6" fill="#7a244c"/></svg>
-              <div><b>Movie Scout</b><span>Ready for a task.</span></div>
-            </div>
-            <div class="card">
-              <svg class="face" viewBox="0 0 120 120"><path fill="#a855f7" d="M36 82C16 82 10 62 26 54C22 32 46 26 58 42C68 24 98 30 98 52C116 54 114 82 92 82Z"/><rect x="42" y="48" width="12" height="22" rx="6" fill="#4c2670"/><rect x="64" y="48" width="12" height="22" rx="6" fill="#4c2670"/></svg>
-              <div><b>Code Reviewer</b><span>Ready for a task.</span></div>
-            </div>
-            <div class="card">
-              <svg class="face" viewBox="0 0 120 120"><circle cx="60" cy="62" r="46" fill="#3b82f6"/><rect x="42" y="50" width="12" height="26" rx="6" fill="#1e3a8a"/><rect x="66" y="50" width="12" height="26" rx="6" fill="#1e3a8a"/></svg>
-              <div><b>Research Partner</b><span>Ready for a task.</span></div>
-            </div>
-          </div>
+      <div class="header-actions">
+        <a class="github-link" href="https://github.com/saiphanindra1010/muster" target="_blank" rel="noopener" aria-label="Muster on GitHub">GitHub
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
+        </a>
+        <div class="appearance" role="group" aria-label="Appearance">
+          <button type="button" data-appearance="system" aria-pressed="true">System</button>
+          <button type="button" data-appearance="light" aria-pressed="false">Light</button>
+          <button type="button" data-appearance="dark" aria-pressed="false">Dark</button>
         </div>
+        <a class="btn btn-primary btn-sm" data-download-hero href="https://github.com/saiphanindra1010/muster/releases/latest">Download</a>
       </div>
     </div>
+  </header>
 
-    <section id="how">
-      <h3>A colleague, not a new chat box</h3>
-      <p class="section-lede">Each bot has a name, a face, and its own conversation. You pick who does the work.</p>
-      <div class="grid">
-        <article class="feature">
-          <b>Name it first</b>
-          <p>New bot asks for a name and a face. Nothing is created until you press Create.</p>
-        </article>
-        <article class="feature">
-          <b>It stays on the job</b>
-          <p>A bot keeps working in the background. Come back to the reply when you are ready.</p>
-        </article>
-        <article class="feature">
-          <b>Light and dark</b>
-          <p>Follow the system, or pin Light or Dark. The choice is remembered on this computer.</p>
-        </article>
+  <main class="wrap" id="top">
+    <div class="hero">
+      <p class="eyebrow">
+        <svg viewBox="0 0 512 512" aria-hidden="true"><circle cx="174" cy="174" r="62" fill="#b6e3f4"/><circle cx="338" cy="174" r="62" fill="#c0aede"/><circle cx="174" cy="338" r="62" fill="#ffdfbf"/><circle cx="338" cy="338" r="62" fill="#ffd5dc"/></svg>
+        Personal bot coworkers
+      </p>
+      <h1>Give a bot a task. It keeps working while you are away.</h1>
+      <p class="lede">Muster is a local-first desktop app built around bot coworkers with their own names, faces, personas, skills, and tools. Your bots, chats, and files stay on your machine, with no account and no API key required.</p>
+      <div class="actions">
+        <a class="btn btn-primary" data-download-hero href="https://github.com/saiphanindra1010/muster/releases/latest">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/></svg>
+          <span id="hero-download-label">Download Muster</span>
+        </a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+      <p class="hero-meta" id="release-note">Free for macOS, Windows, and Linux. No account or API key required.</p>
+      <figure class="shot" style="margin-bottom:0">
+        <img src="screenshots/home.png" width="1280" height="852" fetchpriority="high" alt="Screenshot of the Muster home screen showing the bot roster and a prompt to choose a bot and assign a task" />
+      </figure>
+    </div>
+
+    <div class="facts">
+      <dl class="facts-in" style="margin:0">
+        <div class="fact">
+          <dt>Local-first</dt>
+          <dd>One folder on your computer holds every bot, chat, and file.</dd>
+        </div>
+        <div class="fact">
+          <dt>No account</dt>
+          <dd>No sign-up is required, and there is no hosted workspace.</dd>
+        </div>
+        <div class="fact">
+          <dt>No API key</dt>
+          <dd>A free model handles replies by default. You can bring your own key or local model if you prefer.</dd>
+        </div>
+        <div class="fact">
+          <dt>Three systems</dt>
+          <dd>Available for macOS, Windows, and Linux, with one installer for each system.</dd>
+        </div>
+      </dl>
+    </div>
+
+    <section id="how" aria-labelledby="how-title">
+      <div class="section-grid">
+        <div>
+          <p class="eyebrow" style="margin-bottom:14px">How it works</p>
+          <h2 id="how-title">Bots, not prompts.</h2>
+          <p class="intro">In Muster, each bot works like a colleague you message directly. It has a name, a face, a persona, and its own chat history.</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-no">01</span>
+            <div>
+              <h3>Create a bot</h3>
+              <p>Click <strong>New bot</strong>, give it a name, and pick a face. Muster creates a plain Markdown file for that persona. You can read it and edit it by hand, and the bot keeps its own chat and history.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-no">02</span>
+            <div>
+              <h3>Give it a task</h3>
+              <p>Type the task in its chat, as you would to a colleague. Choose which skills it may use, and allow or deny each app connector for that bot before it runs.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-no">03</span>
+            <div>
+              <h3>Switch away and keep going</h3>
+              <p>Open another bot and start a second task. The roster shows who is working <span class="dot working" aria-hidden="true"></span>, who is waiting for your approval <span class="dot waiting" aria-hidden="true"></span>, and who replied while you were away <span class="dot replied" aria-hidden="true"></span>, even for chats you are not viewing.</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section id="platforms">
-      <h3>Install it like any other app</h3>
-      <p class="section-lede">One installer per system. The engine ships inside the app, so there is nothing else to set up.</p>
+    <section id="features" aria-labelledby="features-title">
+      <div class="install-head">
+        <p class="eyebrow" style="margin-bottom:14px">Features</p>
+        <h2 id="features-title">Everything stays under your control.</h2>
+        <p class="intro">There is no hosted workspace, no account, and no per-seat fee. You decide what each bot can do.</p>
+      </div>
+      <div class="feature-list" style="margin-top:40px">
+        <div class="feature">
+          <div class="feature-name">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.2c.6-3.1 2.7-4.7 5.5-4.7s4.9 1.6 5.5 4.7"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.2 14.7c2.2.3 3.7 1.7 4.2 4.5"/></svg>
+            <h3>A team, not a prompt</h3>
+          </div>
+          <p>Every bot is a named colleague with its own face, persona, direct chat, and history. Rename it from the chat header, and the history follows the new name.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-name">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="7.5" cy="15" r="0.4" fill="currentColor"/><circle cx="16.8" cy="12" r="0.4" fill="currentColor"/><path d="M10.5 15h4"/></svg>
+            <h3>Local-first and private</h3>
+          </div>
+          <p>Muster runs entirely on your computer. Its bots, chats, and settings live in one portable data folder. Back up that folder to keep a complete copy of your bots and chats.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-name">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7L20 3"/><path d="M15.8 7.2l2.4 2.4"/></svg>
+            <h3>No key required</h3>
+          </div>
+          <p>Each message is routed to a free model that fits the task. You can also use a local model through Ollama or LM Studio, or add your own cloud API key.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-name">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.5v5c0 4.6-3 7.7-7 9.5C8 18.2 5 15.1 5 10.5v-5z"/><path d="M9.2 11.6l2.1 2.1 4.1-4.2"/></svg>
+            <h3>Skills and permissions, per bot</h3>
+          </div>
+          <p>Choose the skills each bot may use, then allow or deny every connector individually. When a bot asks before acting, you can allow the action once, always allow it, or block it.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-name">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>
+            <h3>Apps marketplace</h3>
+          </div>
+          <p>Add GitHub, Slack, Gmail, Google Chat, Microsoft Teams, Discord, Sentry, plugins, and skills with one click. Your bots can use each app right away, and sign-in is built in where an app requires it.</p>
+        </div>
+        <div class="feature">
+          <div class="feature-name">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6.5 4 13L16 12h5"/></svg>
+            <h3>A real team view</h3>
+          </div>
+          <p>See who is working, who is waiting for your approval, and who replied while you were away, right from the roster. Long tool runs collapse into one quiet line, keeping every thread easy to read.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <div class="split">
+        <div class="split-copy">
+          <p class="eyebrow" style="margin-bottom:14px">Apps</p>
+          <h2 id="apps-title">Connect the tools your bots need.</h2>
+          <p class="intro">Apps install from inside Muster. No terminal steps are required. Enable a connector for one bot without giving it to the others.</p>
+          <ul class="app-list">
+            <li><b>GitHub</b><span>Issues, pull requests, and code</span></li>
+            <li><b>Slack · Google Chat · Teams · Discord</b><span>Read channels and send messages</span></li>
+            <li><b>Gmail</b><span>Read mail and draft replies</span></li>
+            <li><b>Sentry</b><span>Look up errors and stack traces</span></li>
+            <li><b>Browser</b><span>Opens a real Chrome window and remembers your sign-in</span></li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="screenshots/apps.png" width="1280" height="852" loading="lazy" decoding="async" alt="Screenshot of the Muster Apps screen showing Browser, GitHub, Slack, Gmail, and other apps available to bots" />
+        </figure>
+      </div>
+    </section>
+
+    <section id="install" aria-labelledby="install-title">
+      <div class="install-head">
+        <p class="eyebrow" style="margin-bottom:14px">Install</p>
+        <h2 id="install-title">Install it like any other app.</h2>
+        <p class="intro">Download the installer for your system, open it, and create your first bot. Muster includes everything it needs to run.</p>
+      </div>
       <div class="platforms">
-        <article class="platform">
-          <b>Mac</b>
-          <p>Open the disk image and drag Muster to Applications.</p>
-          <a class="btn btn-primary" id="download-mac" href="https://github.com/saiphanindra1010/muster/releases/latest/download/Muster_0.1.0_aarch64.dmg" target="_blank" rel="noopener">
-            Download for Mac
-          </a>
+        <article class="platform" data-platform="mac">
+          <div class="platform-head">
+            <h3>macOS</h3>
+            <span class="your-system" data-your-system="mac" hidden>Your system</span>
+          </div>
+          <p>Open the disk image, drag Muster to Applications, and right-click the app to choose Open on first launch.</p>
+          <div class="file-row"><span data-file="mac">Latest release</span> <span class="file-size" data-size="mac" hidden></span></div>
+          <a class="btn btn-ghost" data-download="mac" href="https://github.com/saiphanindra1010/muster/releases/latest">Download for macOS</a>
         </article>
-        <article class="platform">
-          <b>Windows</b>
-          <p>Run the setup wizard. It adds a Start menu shortcut and an uninstaller.</p>
-          <a class="btn btn-primary" id="download-win" href="https://github.com/saiphanindra1010/muster/releases/latest/download/Muster_0.1.0_x64-setup.exe" target="_blank" rel="noopener">
-            Download for Windows
-          </a>
+        <article class="platform" data-platform="windows">
+          <div class="platform-head">
+            <h3>Windows</h3>
+            <span class="your-system" data-your-system="windows" hidden>Your system</span>
+          </div>
+          <p>Follow the setup wizard to install Muster. It adds a Start menu shortcut and an uninstaller.</p>
+          <div class="file-row"><span data-file="windows">Latest release</span> <span class="file-size" data-size="windows" hidden></span></div>
+          <a class="btn btn-ghost" data-download="windows" href="https://github.com/saiphanindra1010/muster/releases/latest">Download for Windows</a>
         </article>
-        <article class="platform">
-          <b>Linux</b>
-          <p>Install the package with your software center, or with apt.</p>
-          <a class="btn btn-primary" id="download-linux" href="https://github.com/saiphanindra1010/muster/releases/latest/download/Muster_0.1.0_amd64.deb" target="_blank" rel="noopener">
-            Download for Linux
-          </a>
+        <article class="platform" data-platform="linux">
+          <div class="platform-head">
+            <h3>Linux</h3>
+            <span class="your-system" data-your-system="linux" hidden>Your system</span>
+          </div>
+          <p>Install the package with your software center or with apt. An AppImage is included in every release.</p>
+          <div class="file-row"><span data-file="linux">Latest release</span> <span class="file-size" data-size="linux" hidden></span></div>
+          <a class="btn btn-ghost" data-download="linux" href="https://github.com/saiphanindra1010/muster/releases/latest">Download for Linux</a>
         </article>
       </div>
+      <div class="install-notes">
+        <p>Installers are not code-signed yet, so your computer may show a warning on first launch. The <a href="https://github.com/saiphanindra1010/muster/blob/main/docs/install.md" target="_blank" rel="noopener">Muster installation guide</a> explains the first-launch steps for each system.</p>
+        <p>Looking for an older version, or installing Muster for someone else? <a href="https://github.com/saiphanindra1010/muster/releases" target="_blank" rel="noopener">Browse every version on the GitHub releases page</a>.</p>
+      </div>
     </section>
+  </main>
 
-    <footer>
-      <span>Muster</span>
-      <a href="https://github.com/saiphanindra1010/muster">github.com/saiphanindra1010/muster</a>
-    </footer>
-  </div>
+  <footer>
+    <div class="wrap footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Back to top">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 512 512"><circle cx="174" cy="174" r="62" fill="#b6e3f4"/><circle cx="338" cy="174" r="62" fill="#c0aede"/><circle cx="174" cy="338" r="62" fill="#ffdfbf"/><circle cx="338" cy="338" r="62" fill="#ffd5dc"/></svg>
+          </span>
+          <b>Muster</b>
+        </a>
+        <p>Personal bot coworkers that work for you, on your machine.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/saiphanindra1010/muster" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/saiphanindra1010/muster/releases" target="_blank" rel="noopener">Releases</a>
+      </nav>
+    </div>
+  </footer>
+
   <script>
-    var root = document.documentElement;
-    var button = document.getElementById("theme");
-    function label() { button.textContent = root.dataset.theme === "dark" ? "Light" : "Dark"; }
-    label();
-    button.addEventListener("click", function () {
-      var next = root.dataset.theme === "dark" ? "light" : "dark";
-      root.dataset.theme = next;
-      localStorage.setItem("muster.site.theme", next);
-      label();
-    });
+    (function () {
+      "use strict";
 
-    // Highlight the user's platform button
-    document.addEventListener('DOMContentLoaded', function() {
-      const platformButtons = {
-        'mac': document.getElementById('download-mac'),
-        'win': document.getElementById('download-win'),
-        'linux': document.getElementById('download-linux')
-      };
-      const ua = navigator.userAgent.toLowerCase();
-      const platform = ua.includes('mac') ? 'mac' : ua.includes('win') ? 'win' : 'linux';
-      if (platformButtons[platform]) {
-        const btn = platformButtons[platform];
-        btn.textContent = `Download for ${platform.charAt(0).toUpperCase() + platform.slice(1)}`;
-        // subtle fade in so the change is visible
-        btn.style.opacity = 1;
+      /* ---------- appearance (System / Light / Dark) ---------- */
+      var root = document.documentElement;
+      var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-appearance]"));
+      var systemQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function storedChoice() {
+        try { return localStorage.getItem("muster.site.theme"); } catch (e) { return null; }
       }
-    });
+      function apply(choice) {
+        var theme = choice === "light" ? "light"
+          : choice === "dark" ? "dark"
+          : (systemQuery.matches ? "dark" : "light");
+        root.dataset.theme = theme;
+        buttons.forEach(function (b) {
+          var on = b.getAttribute("data-appearance") === (choice || "system");
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      }
+      buttons.forEach(function (b) {
+        b.addEventListener("click", function () {
+          var choice = b.getAttribute("data-appearance");
+          try { localStorage.setItem("muster.site.theme", choice); } catch (e) { /* private mode */ }
+          apply(choice);
+        });
+      });
+      apply(storedChoice());
+      if (typeof systemQuery.addEventListener === "function") {
+        systemQuery.addEventListener("change", function () {
+          var choice = storedChoice();
+          if (!choice || choice === "system") apply("system");
+        });
+      }
+
+      /* ---------- downloads: always point at the live latest release ----------
+         Buttons ship pointing at /releases/latest, which never goes stale.
+         As soon as the release API answers, each button is retargeted at the
+         real installer asset (name, size, and version filled in from the
+         release itself), so nothing here can rot when the version bumps. */
+      var LATEST_API = "https://api.github.com/repos/saiphanindra1010/muster/releases/latest";
+      var PLATFORMS = {
+        mac: { exts: [".dmg"], label: "Download for macOS" },
+        windows: { exts: [".exe"], label: "Download for Windows" },
+        linux: { exts: [".deb", ".appimage"], label: "Download for Linux" }
+      };
+
+      function detectPlatform() {
+        var ua = (navigator.userAgent || "") + " " + ((navigator.userAgentData && navigator.userAgentData.platform) || "");
+        ua = ua.toLowerCase();
+        if (ua.indexOf("mac") !== -1) return "mac";
+        if (ua.indexOf("win") !== -1) return "windows";
+        if (ua.indexOf("linux") !== -1 || ua.indexOf("x11") !== -1) return "linux";
+        return null;
+      }
+
+      var mine = detectPlatform();
+      if (mine && PLATFORMS[mine]) {
+        var tag = document.querySelector('[data-your-system="' + mine + '"]');
+        if (tag) tag.hidden = false;
+        var card = document.querySelector('.platform[data-platform="' + mine + '"]');
+        if (card) card.classList.add("recommended");
+        var label = document.getElementById("hero-download-label");
+        if (label) label.textContent = PLATFORMS[mine].label;
+        // The detected OS card gets the primary button; the others stay ghost.
+        var mineBtn = document.querySelector('[data-download="' + mine + '"]');
+        if (mineBtn) { mineBtn.classList.remove("btn-ghost"); mineBtn.classList.add("btn-primary"); }
+      }
+
+      function formatSize(bytes) {
+        if (typeof bytes !== "number" || !isFinite(bytes)) return "";
+        return " · " + Math.round(bytes / 1048576) + " MB";
+      }
+
+      function applyRelease(release) {
+        if (!release || !Array.isArray(release.assets)) return;
+        Object.keys(PLATFORMS).forEach(function (key) {
+          var asset = null;
+          for (var i = 0; i < release.assets.length && !asset; i++) {
+            var name = String(release.assets[i].name || "").toLowerCase();
+            for (var j = 0; j < PLATFORMS[key].exts.length; j++) {
+              if (name.slice(-PLATFORMS[key].exts[j].length) === PLATFORMS[key].exts[j]) { asset = release.assets[i]; break; }
+            }
+          }
+          if (!asset || !asset.browser_download_url) return;
+          document.querySelectorAll('[data-download="' + key + '"]').forEach(function (a) {
+            a.setAttribute("href", asset.browser_download_url);
+          });
+          if (key === mine) {
+            document.querySelectorAll("[data-download-hero]").forEach(function (a) {
+              a.setAttribute("href", asset.browser_download_url);
+            });
+          }
+          var fileEl = document.querySelector('[data-file="' + key + '"]');
+          if (fileEl) fileEl.textContent = asset.name;
+          var sizeEl = document.querySelector('[data-size="' + key + '"]');
+          if (sizeEl) { sizeEl.textContent = formatSize(asset.size); sizeEl.hidden = false; }
+        });
+        var note = document.getElementById("release-note");
+        if (note && release.tag_name) {
+          note.textContent = release.tag_name + ". Free for macOS, Windows, and Linux. No account or API key required.";
+        }
+      }
+
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+      fetch(LATEST_API, {
+        headers: { "Accept": "application/vnd.github+json" },
+        signal: controller ? controller.signal : undefined
+      }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.ok) return null;
+        return r.json();
+      }).then(applyRelease).catch(function () {
+        // Offline, rate-limited, or no release yet: the shipped
+        // /releases/latest links keep working on their own.
+      });
+    })();
   </script>
 </body>
 </html>
