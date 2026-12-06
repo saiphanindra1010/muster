@@ -50,7 +50,10 @@ const PORT = process.env.MUSTER_PORT ?? "4096";
 const TOKEN_FILE = join(STATE, `harness-token-${PORT}`);
 
 for (const d of [DATA, SHARE, CONFIG, STATE, WORKSPACE, join(SHARE, "opencode")]) {
-  if (!existsSync(d)) mkdirSync(d, { recursive: true });
+  if (!existsSync(d)) mkdirSync(d, { recursive: true, mode: 0o700 });
+  // Chats, tokens and connector secrets live here in plain form (the harness
+  // needs them readable), so keep other OS accounts out of the folder tree.
+  try { chmodSync(d, 0o700); } catch {}
 }
 
 /**

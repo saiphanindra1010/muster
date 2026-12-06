@@ -62,6 +62,12 @@ fn data_dirs(app: &AppHandle) -> Result<(PathBuf, PathBuf, PathBuf, PathBuf, Pat
     let workspace = root.join("workspace");
     for d in [&root, &share, &config, &state, &workspace] {
         std::fs::create_dir_all(d).map_err(|e| format!("mkdir {}: {e}", d.display()))?;
+        // Chats/tokens live here in plain form; keep other OS accounts out.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700));
+        }
     }
     Ok((root, share, config, state, workspace))
 }
@@ -168,10 +174,47 @@ async fn harness_token(state: State<'_, Harness>) -> Result<String, String> {
     Err("harness did not report a password within 60s".into())
 }
 
+/// Open the installer download picked by the in-app update check. Strict
+/// allowlist: only release assets of this repo, so the webview can never be
+/// tricked into launching an arbitrary URL/program.
+#[tauri::command]
+fn open_update_download(url: String) -> Result<(), String> {
+    const PREFIX: &str = "https://github.com/saiphanindra1010/muster/releases/download/";
+    if !url.starts_with(PREFIX) {
+        return Err("unexpected download link".into());
+    }
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("cmd");
+        c.args(["/C", "start", "", &url]);
+        c
+    };
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(&url);
+        c
+    };
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(&url);
+        c
+    };
+    cmd.spawn().map_err(|e| format!("could not open download: {e}"))?;
+    Ok(())
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
-        .invoke_handler(tauri::generate_handler![harness_info, harness_token])
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .invoke_handler(tauri::generate_handler![
+            harness_info,
+            harness_token,
+            open_update_download
+        ])
         .setup(|app| {
             let handle = app.handle().clone();
             let (_, _, _, _, workspace) = data_dirs(&handle)?;

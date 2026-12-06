@@ -6,6 +6,6 @@
     "dev": "bun src/launcher.ts"
   },
   "dependencies": {
-    "@opencode/client": "latest"
+    "@opencode/client": "2.0.32"
   }
 }

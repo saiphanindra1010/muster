@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Muster",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "identifier": "com.muster.app",
   "build": {
     "frontendDist": "../src/dist",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [{ "label": "main", "title": "Muster", "width": 1200, "height": 800 }],
     "security": {
-      "csp": "default-src 'self' ipc: http://ipc.localhost; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:*; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self' ipc: http://ipc.localhost; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* https://api.github.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {
@@ -23,6 +23,18 @@
       "../opencode.jsonc": "opencode.jsonc",
       "../templates": "templates"
     },
-    "externalBin": ["binaries/opencode"]
+    "externalBin": ["binaries/opencode"],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYxRTk5Q0VFMkM2REYyMzUKUldRMThtMHM3cHpwWVluWW5MckNMNW9TL04ydTNGVWE3WEhMcVpuZnl3dXlpUlpXVVNXcSsxbXQK",
+      "endpoints": [
+        "https://github.com/saiphanindra1010/muster/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

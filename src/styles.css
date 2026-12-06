@@ -603,6 +603,53 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .perm-row button:hover { background: var(--hover-strong); }
 .perm-row button.deny { color: var(--red); border-color: var(--danger-line); }
 .perm-row button.deny:hover { background: var(--danger-bg); }
+.perm-hint { display: block; margin-top: 3px; font-size: 12px; color: var(--dim); }
+
+/* bot-asked question cards (Cursor-style options) */
+.qcard {
+  background: var(--panel); border: 1px solid var(--accent);
+  padding: 14px 16px; border-radius: 13px; font-size: 13.5px;
+  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: var(--shadow-modal);
+}
+.qcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qcard-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.qcard-head span { color: var(--dim); }
+.qfield { display: flex; flex-direction: column; gap: 6px; }
+.qfield-head { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.qfield-desc { font-weight: 400; font-size: 12px; color: var(--dim); }
+.qopt {
+  display: flex; align-items: flex-start; gap: 9px; cursor: pointer;
+  border: 1px solid var(--line-soft); border-radius: 10px; padding: 9px 12px;
+  background: var(--panel-2);
+}
+.qopt:hover { border-color: var(--accent); }
+.qopt input { margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+.qopt b { font-weight: 600; }
+.qopt-desc { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; }
+.qinput {
+  background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 8px;
+  padding: 8px 10px; color: var(--txt); font-size: 13px; outline: none; width: 100%;
+}
+.qinput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring-soft); }
+.qext { color: var(--accent); font-weight: 600; }
+.qbool { display: flex; gap: 8px; }
+.qbool button {
+  background: var(--panel-2); color: var(--txt); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 18px; cursor: pointer; font-size: 13px;
+}
+.qbool button.on { border-color: var(--accent); background: var(--hover-strong); font-weight: 600; }
+.qcard-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qcard-note { font-size: 12px; color: var(--dim); }
+
+/* sidebar update banner + first-run steps */
+.update-banner {
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+  background: var(--warn-bg); border: 1px solid var(--warn-line);
+  border-radius: 10px; padding: 9px 11px; font-size: 12.5px;
+}
+.first-steps { text-align: left; margin: 4px auto 2px; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: 13.5px; }
+.side-foot .mini-btn { justify-content: flex-start; text-align: left; font-size: 12px; line-height: 1.35; }
 .status-line {
   font-size: 12.5px; color: var(--amber);
   background: var(--warn-bg); border: 1px solid var(--warn-line);
@@ -887,12 +934,13 @@ input[type="color"]:focus-visible { outline: none; border-color: var(--accent); 
 .mkt-btn:hover:not(:disabled) { color: var(--txt); border-color: var(--line); }
 .mkt-btn:disabled { opacity: 0.5; cursor: default; }
 .mkt-btn.primary { background: var(--panel-2); color: var(--txt); border-color: var(--line); }
-.mkt-token { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.mkt-token { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
 .mkt-token input {
   flex: 1; background: transparent; border: 1px solid var(--line-soft); border-radius: 8px;
   padding: 6px 9px; color: var(--txt); font-size: 12.5px; outline: none;
 }
 .mkt-token input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring-soft); }
+.mkt-help { flex-basis: 100%; font-size: 11.5px; line-height: 1.45; color: var(--dim); }
 .mkt-custom { display: flex; align-items: center; gap: 8px; border: 1px dashed var(--line-soft); border-radius: 10px; padding: 9px 12px; }
 .mkt-custom input {
   flex: 1 1 140px; background: transparent; border: 1px solid var(--line-soft);

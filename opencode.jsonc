@@ -10,8 +10,20 @@
   },
   "permissions": [
     // Web search is read-only, so it runs without asking. Keep "ask" for the
-    // truly destructive stuff (shell git push, etc.).
-    { "action": "shell", "resource": "git push *", "effect": "ask" }
+    // truly destructive stuff. These defaults protect a non-technical user:
+    // anything that can delete, overwrite permissions, or publish must be
+    // approved in the chat first (Allow once / Block). Read-only and
+    // reversible actions stay prompt-free so approvals keep meaning.
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "chmod *", "effect": "ask" },
+    { "action": "shell", "resource": "chown *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    { "action": "shell", "resource": "mkfs*", "effect": "ask" },
+    { "action": "shell", "resource": "shutdown*", "effect": "ask" },
+    { "action": "shell", "resource": "reboot*", "effect": "ask" }
   ],
   "mcp": {
     "timeout": { "startup": 30000, "catalog": 30000 },

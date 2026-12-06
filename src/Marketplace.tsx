@@ -295,6 +295,7 @@ export function Marketplace({ onClose, onChanged }: { onClose: () => void; onCha
                 [item.id]: { ...fieldVals[item.id], [String(i)]: e.target.value },
               })}
             />
+            {f.help && <span className="mkt-help">{f.help}</span>}
           </label>
         ))}
       </div>

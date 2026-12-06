@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import type { McpServer, PermissionRequest, V2Event } from "@opencode/client";
+import type { FormField, McpServer, PermissionRequest, V2Event } from "@opencode/client";
 import { authHeaders, baseUrl, client, resolveTauriHarness, sessionLocation } from "./lib/opencode";
 import { chatHasStaleSkillMarker, createNamedBot, deriveBotTitle, listBots, listDisabledBots, listMcp, mcpStatusLabel, prettyBotName, upgradeBotPersonas } from "./lib/bots";
 import { routeModel } from "./lib/router";
+import {
+  formDefaults,
+  formPayload,
+  formReady,
+  visibleFields,
+  type BotForm,
+  type FormAnswers,
+} from "./lib/forms";
+import { checkForUpdate, installInAppUpdate, openUpdateDownload, type UpdateInfo } from "./lib/update";
 import {
   IconActivity, IconArrowUp, IconCheck, IconChevronDown, IconCopy,
   IconGear, IconMark, IconPlus, IconStore, IconStop, IconThumbsDown, IconThumbsUp,
@@ -284,6 +293,12 @@ export function App() {
   const [modelsBySession, setModelsBySession] = useState<Record<string, string>>({});
   const [busySessions, setBusySessions] = useState<Record<string, boolean>>({});
   const [perms, setPerms] = useState<PermissionRequest[]>([]);
+  // Bot-asked questions for the open chat (Cursor-style option cards).
+  const [forms, setForms] = useState<BotForm[]>([]);
+  const [formAnswers, setFormAnswers] = useState<FormAnswers>({});
+  const [formBusy, setFormBusy] = useState("");
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateMsg, setUpdateMsg] = useState("");
   const [votes, setVotes] = useState<Record<string, 1 | -1>>({});
   const [harnessOk, setHarnessOk] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
@@ -293,6 +308,8 @@ export function App() {
   const [now, setNow] = useState(() => Date.now());
   // Team status per session: who needs your approval, who has new replies.
   const [needsYou, setNeedsYou] = useState<Record<string, boolean>>({});
+  /** Pending approvals/questions per session - "needs you" is either count > 0. */
+  const needsRef = useRef<Record<string, { perm: number; form: number }>>({});
   const [unread, setUnread] = useState<Record<string, boolean>>({});
   const [botNames, setBotNames] = useState<Record<string, string>>(() => loadBotNames());
   const [botOrder, setBotOrder] = useState<string[]>(() => loadBotOrder());
@@ -427,14 +444,27 @@ export function App() {
     setBusySessions(m);
   };
 
-  const syncNeedsYou = (sid: string, on: boolean) =>
+  const setNeedCount = (sid: string, kind: "perm" | "form", n: number) => {
+    const cur = { ...(needsRef.current[sid] ?? { perm: 0, form: 0 }) };
+    cur[kind] = n;
+    needsRef.current[sid] = cur;
+    const on = cur.perm > 0 || cur.form > 0;
     setNeedsYou((m) => {
       if (!!m[sid] === on) return m;
-      const n = { ...m };
-      if (on) n[sid] = true;
-      else delete n[sid];
-      return n;
+      const next = { ...m };
+      if (on) next[sid] = true;
+      else delete next[sid];
+      return next;
     });
+  };
+
+  /** Clear both kinds (session deleted). */
+  const syncNeedsYou = (sid: string, on: boolean) => {
+    if (!on) {
+      setNeedCount(sid, "perm", 0);
+      setNeedCount(sid, "form", 0);
+    }
+  };
 
   /** A chat you just opened is "seen" - clears its roster dot. */
   const markSeen = (sid: string) =>
@@ -460,6 +490,7 @@ export function App() {
         say("This turn went quiet. Reloading the thread to catch up.");
         loadThread(sid);
         loadPerms(sid);
+        loadForms(sid);
       }
     }, WATCHDOG_MS);
   };
@@ -779,11 +810,126 @@ export function App() {
     try {
       const list = await client.permission.list({ sessionID: id });
       if (id === activeIDRef.current) setPerms(list);
-      syncNeedsYou(id, list.length > 0);
+      setNeedCount(id, "perm", list.length);
     } catch {
+      setNeedCount(id, "perm", 0);
       if (id === activeIDRef.current) setPerms([]);
     }
   };
+
+  const loadForms = async (id: string) => {
+    try {
+      const list = (await client.session.form.list({ sessionID: id })) as BotForm[];
+      setNeedCount(id, "form", list.length);
+      if (id === activeIDRef.current) {
+        setForms(list);
+        // Seed defaults without clobbering answers already typed.
+        setFormAnswers((prev) => {
+          const next = { ...prev };
+          for (const f of list) {
+            for (const [k, v] of Object.entries(formDefaults(f))) {
+              const ck = `${f.id}\u0000${k}`;
+              if (next[ck] === undefined) next[ck] = v;
+            }
+          }
+          return next;
+        });
+      }
+    } catch {
+      setNeedCount(id, "form", 0);
+      if (id === activeIDRef.current) setForms([]);
+    }
+  };
+
+  const replyForm = async (form: BotForm) => {
+    const id = activeIDRef.current;
+    if (!id || formBusy) return;
+    const plain: FormAnswers = {};
+    for (const f of form.fields) {
+      const v = formAnswers[`${form.id}\u0000${f.key}`];
+      if (v !== undefined) plain[f.key] = v;
+    }
+    setFormBusy(form.id);
+    try {
+      await client.session.form.reply({ sessionID: id, formID: form.id, answer: formPayload(form, plain) });
+      await loadForms(id);
+    } catch (e) {
+      say(`Could not send your answer: ${(e as Error).message}`);
+    } finally {
+      setFormBusy("");
+    }
+  };
+
+  const cancelForm = async (form: BotForm) => {
+    const id = activeIDRef.current;
+    if (!id || formBusy) return;
+    setFormBusy(form.id);
+    try {
+      await client.session.form.cancel({ sessionID: id, formID: form.id });
+      await loadForms(id);
+    } catch {
+      await loadForms(id);
+    } finally {
+      setFormBusy("");
+    }
+  };
+
+  const setFormAnswer = (form: BotForm, key: string, value: FormAnswers[string]) =>
+    setFormAnswers((prev) => ({ ...prev, [`${form.id}\u0000${key}`]: value }));
+
+  const manualUpdateCheck = async () => {
+    setUpdateMsg("Checking…");
+    try {
+      const info = await checkForUpdate();
+      setUpdateInfo(info);
+      setUpdateMsg(info ? `Update ${info.latest} available` : "You're up to date");
+    } catch {
+      setUpdateMsg("Couldn't check — check your internet, then try again");
+    }
+  };
+
+  const downloadUpdate = async () => {
+    if (!updateInfo) return;
+    // Desktop: install in-app (download + install + restart, no manual step).
+    if (updateInfo.inApp) {
+      try {
+        setUpdateMsg("Downloading update…");
+        const installed = await installInAppUpdate((pct) => setUpdateMsg(`Updating… ${pct}%`));
+        if (!installed) setUpdateMsg("You're up to date");
+        return;
+      } catch {
+        setUpdateMsg("");
+        say("In-app update didn't work — opening the download instead.");
+        // Fall through to the manual installer download below.
+        try {
+          const info = await checkForUpdate();
+          if (info?.assetUrl) {
+            await openUpdateDownload(info.assetUrl);
+            return;
+          }
+        } catch {}
+      }
+    }
+    try {
+      if (updateInfo.assetUrl) await openUpdateDownload(updateInfo.assetUrl);
+      else window.open(updateInfo.url, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      say(`Could not open the download: ${(e as Error).message}`);
+    }
+  };
+
+  // Quiet one-time check on launch; the sidebar button re-checks on tap.
+  useEffect(() => {
+    let alive = true;
+    checkForUpdate()
+      .then((info) => {
+        if (alive && info) setUpdateInfo(info);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const replyPerm = async (requestID: string, decision: "once" | "always" | "reject") => {
     const id = activeIDRef.current;
@@ -833,8 +979,10 @@ export function App() {
       // Show the last known thread immediately, then refresh in the background.
       setMsgs(threadCache.current[existing.id] ?? []);
       setPerms([]);
+      setForms([]);
       loadThread(existing.id);
       loadPerms(existing.id);
+      loadForms(existing.id);
       syncSessionModel(existing.id);
       return;
     }
@@ -849,6 +997,7 @@ export function App() {
       setActiveSession(s.id, botID);
       setMsgs([]);
       setPerms([]);
+      setForms([]);
       refreshSessions();
       requestAnimationFrame(() => taRef.current?.focus());
     } catch (e) {
@@ -1119,6 +1268,7 @@ export function App() {
             }
             loadThread(sid);
             loadPerms(sid);
+            loadForms(sid);
           } else {
             // Finished while you were elsewhere - show a roster dot.
             setUnread((m) => (m[sid] ? m : { ...m, [sid]: true }));
@@ -1223,6 +1373,19 @@ export function App() {
           // chat on screen - that's what makes it feel like colleagues.
           if (sid) loadPerms(sid);
           break;
+        case "form.created":
+        case "form.replied":
+        case "form.cancelled": {
+          // A bot asked a question (or it was settled elsewhere). form.created
+          // nests the session id inside data.form, the others carry it directly.
+          const fsid =
+            sid ||
+            (e.type === "form.created"
+              ? ((e.data as { form?: { sessionID?: string } }).form?.sessionID ?? "")
+              : "");
+          if (fsid) loadForms(fsid);
+          break;
+        }
         case "session.created":
           refreshSessions();
           break;
@@ -1300,6 +1463,7 @@ export function App() {
           dropFeed(sid);
           loadThread(sid);
           loadPerms(sid);
+          loadForms(sid);
         }
         await sleep(1500);
       }
@@ -1312,6 +1476,7 @@ export function App() {
         for (const s of r.data) {
           if (s.metadata?.kind !== "dm") continue;
           loadPerms(s.id);
+          loadForms(s.id);
           // Mid-turn heuristic: activity after the last idle marker means the
           // bot was working when the UI last went away.
           const t = s.time;
@@ -1403,6 +1568,112 @@ export function App() {
       webfetch: "fetch a web page", skill: "load a skill", subagent: "start a helper bot",
       write: "write a file", patch: "patch files",
     }[a] ?? a);
+
+  /** Plain-English consequence shown under risky permission requests. */
+  const permHint = (a: string): string =>
+    a === "shell" || a === "edit" || a === "write" || a === "patch"
+      ? "Allow once only if this is exactly what you asked for. If you weren't expecting it, tap Block."
+      : "";
+
+  /** One field of a bot-asked question, rendered Cursor-style. */
+  const renderFormField = (form: BotForm, field: FormField, plain: FormAnswers) => {
+    const val = plain[field.key];
+    const set = (v: FormAnswers[string]) => setFormAnswer(form, field.key, v);
+    const head = (
+      <div className="qfield-head">
+        <span>{field.title ?? field.key}{field.type !== "external" && field.required ? " *" : ""}</span>
+        {field.description && <span className="qfield-desc">{field.description}</span>}
+      </div>
+    );
+    if (field.type === "external") {
+      return (
+        <div className="qfield" key={field.key}>
+          {head}
+          <a className="qext" href={field.url} target="_blank" rel="noreferrer noopener">
+            Open: {field.title ?? field.url}
+          </a>
+          <label className="qopt">
+            <input type="checkbox" checked={val === true} onChange={(e) => set(e.target.checked)} />
+            <span>I've done this</span>
+          </label>
+        </div>
+      );
+    }
+    if (field.type === "boolean") {
+      return (
+        <div className="qfield" key={field.key}>
+          {head}
+          <div className="qbool">
+            <button type="button" className={val === true ? "on" : ""} aria-pressed={val === true} onClick={() => set(true)}>Yes</button>
+            <button type="button" className={val === false ? "on" : ""} aria-pressed={val === false && val !== undefined} onClick={() => set(false)}>No</button>
+          </div>
+        </div>
+      );
+    }
+    if (field.type === "multiselect") {
+      const arr = Array.isArray(val) ? val : [];
+      return (
+        <div className="qfield" key={field.key}>
+          {head}
+          {field.options.map((o) => (
+            <label className="qopt" key={o.value}>
+              <input
+                type="checkbox"
+                checked={arr.includes(o.value)}
+                onChange={(e) => set(e.target.checked ? [...arr, o.value] : arr.filter((x) => x !== o.value))}
+              />
+              <span><b>{o.label}</b>{o.description ? <span className="qopt-desc">{o.description}</span> : null}</span>
+            </label>
+          ))}
+          {field.custom && (
+            <input
+              className="qinput"
+              value={typeof val === "string" ? val : ""}
+              placeholder="…or type something else"
+              aria-label="Type something else"
+              onChange={(e) => set(e.target.value)}
+            />
+          )}
+        </div>
+      );
+    }
+    if (field.type === "string" && field.options?.length) {
+      return (
+        <div className="qfield" key={field.key}>
+          {head}
+          {field.options.map((o, i) => (
+            <label className="qopt" key={o.value}>
+              <input type="radio" name={`${form.id}:${field.key}`} checked={val === o.value} onChange={() => set(o.value)} />
+              <span><b>{i + 1}. {o.label}</b>{o.description ? <span className="qopt-desc">{o.description}</span> : null}</span>
+            </label>
+          ))}
+          {field.custom !== false && (
+            <input
+              className="qinput"
+              value={typeof val === "string" && !field.options.some((o) => o.value === val) ? val : ""}
+              placeholder="…or type something else"
+              aria-label="Type something else"
+              onChange={(e) => set(e.target.value)}
+            />
+          )}
+        </div>
+      );
+    }
+    const num = field.type === "number" || field.type === "integer";
+    return (
+      <div className="qfield" key={field.key}>
+        {head}
+        <input
+          className="qinput"
+          type={num ? "number" : field.type === "string" && field.format === "email" ? "email" : field.type === "string" && field.format === "date" ? "date" : "text"}
+          value={val === undefined ? "" : String(val)}
+          placeholder={field.type === "string" ? (field.placeholder ?? "") : ""}
+          aria-label={field.title ?? field.key}
+          onChange={(e) => set(e.target.value)}
+        />
+      </div>
+    );
+  };
 
   // Optimistic "you" bubbles still on their way into the stored thread.
   const pendList = (activeID && pending[activeID]) || [];
@@ -1759,6 +2030,17 @@ export function App() {
               </button>
             ))}
           </div>
+          {updateInfo && (
+            <div className="update-banner">
+              <span>New version {updateInfo.latest} is available.</span>
+              <button type="button" className="mini-btn" onClick={() => void downloadUpdate()}>
+                {updateInfo.inApp ? "Update now" : "Download update"}
+              </button>
+            </div>
+          )}
+          <button type="button" className="mini-btn" onClick={() => void manualUpdateCheck()}>
+            {updateMsg || "Check for updates"}
+          </button>
           <span className="side-status">{harnessOk ? "Ready. Bots keep working in the background" : "Starting up…"}</span>
         </footer>
       </aside>
@@ -1774,6 +2056,13 @@ export function App() {
                   ? "Name a bot, pick a face, and it opens in chat."
                   : "Pick a bot and give it a task. It keeps working while you're away."}
               </div>
+              {bots.length === 0 && (
+                <ol className="first-steps">
+                  <li>Tap <b>Create your first bot</b> below — no account or key needed.</li>
+                  <li>Give it a name and a face.</li>
+                  <li>Type a task like <i>“Plan a weekend trip”</i> and press Enter.</li>
+                </ol>
+              )}
               {bots.length > 0 && (
                 <div className="bot-grid">
                   {orderedBots.map((b) => (
@@ -1803,18 +2092,78 @@ export function App() {
               </div>
               <span className="spacer" />
             </div>
-            {perms.length > 0 && (
+            {(perms.length > 0 || forms.length > 0) && (
               <div className="perm">
                 {perms.map((p) => (
                   <div key={p.id} className="perm-row">
-                    <span><strong>{botLabel(activeBot)}</strong> wants to {permVerb(p.action)}{p.resources?.length ? `: ${p.resources.join(" ")}` : ""}{p.message ? `. ${p.message}` : ""}</span>
+                    <span>
+                      <strong>{botLabel(activeBot)}</strong> wants to {permVerb(p.action)}{p.resources?.length ? `: ${p.resources.join(" ")}` : ""}{p.message ? `. ${p.message}` : ""}
+                      {permHint(p.action) && <span className="perm-hint">{permHint(p.action)}</span>}
+                    </span>
                     <span className="acts">
-                      <button onClick={() => replyPerm(p.id, "once")}>Allow</button>
-                      <button onClick={() => replyPerm(p.id, "always")}>Always</button>
-                      <button className="deny" onClick={() => replyPerm(p.id, "reject")}>Deny</button>
+                      <button onClick={() => replyPerm(p.id, "once")}>Allow once</button>
+                      <button
+                        title="Only for safe, repeated things like web search. Don't use this for commands or file changes."
+                        onClick={() => replyPerm(p.id, "always")}
+                      >
+                        Always allow
+                      </button>
+                      <button className="deny" onClick={() => replyPerm(p.id, "reject")}>Block</button>
                     </span>
                   </div>
                 ))}
+                {forms.map((form) => {
+                  const plain: FormAnswers = {};
+                  for (const f of form.fields) {
+                    const v = formAnswers[`${form.id}\u0000${f.key}`];
+                    if (v !== undefined) plain[f.key] = v;
+                  }
+                  const ready = formReady(form, plain);
+                  return (
+                    <div
+                      key={form.id}
+                      className="qcard"
+                      tabIndex={0}
+                      aria-label={`${botLabel(activeBot)} asks a question`}
+                      onKeyDown={(e) => {
+                        const t = e.target as HTMLElement;
+                        if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT") return;
+                        const n = Number.parseInt(e.key, 10);
+                        if (!n) return;
+                        const first = visibleFields(form, plain).find(
+                          (f) => f.type === "string" && f.options?.length,
+                        );
+                        if (first?.type === "string") {
+                          const opt = first.options?.[n - 1];
+                          if (opt) {
+                            e.preventDefault();
+                            setFormAnswer(form, first.key, opt.value);
+                          }
+                        }
+                      }}
+                    >
+                      <div className="qcard-head">
+                        <strong>{botLabel(activeBot)} asks</strong>
+                        {form.title && <span>{form.title}</span>}
+                      </div>
+                      {visibleFields(form, plain).map((f) => renderFormField(form, f, plain))}
+                      <div className="qcard-acts">
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          disabled={!ready || !!formBusy}
+                          onClick={() => replyForm(form)}
+                        >
+                          {formBusy === form.id ? "Sending…" : "Send answer"}
+                        </button>
+                        <button type="button" className="btn-ghost" disabled={!!formBusy} onClick={() => cancelForm(form)}>
+                          Skip
+                        </button>
+                        {!ready && <span className="qcard-note">Pick or type an answer to continue.</span>}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {msgs.length === 0 && !busy && pendList.length === 0 ? (
@@ -1884,6 +2233,7 @@ export function App() {
                 setActiveSession(null, null);
                 setMsgs([]);
                 setPerms([]);
+                setForms([]);
                 replaceLive(() => ({}));
               }
             }}

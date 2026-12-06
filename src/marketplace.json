@@ -150,7 +150,7 @@
             "prefix": "Bearer ",
             "label": "GitHub personal access token",
             "placeholder": "ghp_... or github_pat_...",
-            "help": "Stored in your workspace opencode.jsonc. Needs repo scope (classic) or equivalent fine-grained access."
+            "help": "Saved on this computer in readable form (workspace opencode.jsonc) so your bots can use it. Only paste a token on your own personal computer. Needs repo scope (classic) or equivalent fine-grained access."
           }
         ]
       }
@@ -254,7 +254,7 @@
             "env": "DISCORD_TOKEN",
             "label": "Discord bot token",
             "placeholder": "Bot token from the Discord Developer Portal",
-            "help": "Create a bot at discord.com/developers/applications, enable the Message Content intent, then invite it to your server. Stored in your workspace opencode.jsonc."
+            "help": "Create a bot at discord.com/developers/applications, enable the Message Content intent, then invite it to your server. Saved on this computer in readable form (workspace opencode.jsonc) - only use your own personal computer for this."
           }
         ]
       }

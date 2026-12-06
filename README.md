@@ -26,7 +26,14 @@ machine — no hosted workspace, no account.
 - **Desktop and browser.** The Tauri app and `./run.sh` share one data folder.
 - **System, light or dark.**
 
-## Quick start
+## For normal users (no terminal)
+
+Download the installer for your system from the
+[latest release](https://github.com/saiphanindra1010/muster/releases/latest)
+and follow the one-page guide: [docs/install.md](docs/install.md).
+No account, terminal, or API key needed — create a bot and give it a task.
+
+## Quick start (developers)
 
 ```sh
 bun install            # once

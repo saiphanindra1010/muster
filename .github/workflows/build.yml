@@ -21,6 +21,11 @@ env:
   BUN_VERSION: "1.4.4"
   # Same pin as `@opencode/cli` installed on the dev machine.
   OPENCODE_CLI_VERSION: "2.2.7"
+  # Signs updater bundles (.sig) so installed apps can auto-update.
+  # The private key lives ONLY in repo secrets (never committed); the
+  # matching public key is in src-tauri/tauri.conf.json. Builds fail
+  # without it while createUpdaterArtifacts is on - set the secret first.
+  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
 
 jobs:
   build:
@@ -41,8 +46,21 @@ jobs:
           - os: ubuntu-22.04
             label: linux-x64
             bundle_glob: src-tauri/target/release/bundle/deb/*.deb
+            appimage_glob: src-tauri/target/release/bundle/appimage/*.AppImage
     steps:
       - uses: actions/checkout@v4
+
+      # The updater compares the release tag against the app version inside
+      # tauri.conf.json - a mismatch would loop "update available" forever.
+      - name: Check tag matches app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          conf=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$conf" != "$tag" ]; then
+            echo "::error::tauri.conf.json version $conf != tag $tag - bump the version before tagging"
+            exit 1
+          fi
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -119,7 +137,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: muster-${{ matrix.label }}
-          path: ${{ matrix.bundle_glob }}
+          path: |
+            ${{ matrix.bundle_glob }}
+            ${{ matrix.appimage_glob }}
+            src-tauri/target/release/bundle/macos/*.tar.gz
+            src-tauri/target/release/bundle/macos/*.tar.gz.sig
+            src-tauri/target/release/bundle/nsis/*.zip
+            src-tauri/target/release/bundle/nsis/*.zip.sig
+            src-tauri/target/release/bundle/appimage/*.AppImage.sig
+            src-tauri/target/release/bundle/deb/*.deb.sig
           if-no-files-found: error
           retention-days: 30
 
@@ -138,10 +164,16 @@ jobs:
           path: installers
           merge-multiple: true
 
-      - name: Create a draft release with all installers
+      # Published (not draft) so the in-app update check's
+      # /releases/latest lookup can find it.
+      # Signed updater metadata the installed apps poll (latest.json).
+      - name: Build updater metadata (latest.json)
+        run: python3 scripts/make_latest_json.py --tag "${{ github.ref_name }}" --dir installers --out installers/latest.json
+
+      - name: Create a release with all installers
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: installers/*
