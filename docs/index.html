@@ -306,6 +306,18 @@
     .file-row .file-size { color: var(--faint); }
     .platform .btn { margin-top: auto; width: 100%; }
     .platform .btn + .btn { margin-top: 8px; }
+    .os-picker {
+      padding: 10px 12px; border-radius: 9px; cursor: pointer;
+      background: var(--panel); color: var(--txt); border: 1px solid var(--ghost-line);
+      font-size: 14px; font-weight: 600;
+    }
+    .format-picker { display: flex; flex-direction: column; gap: 6px; margin-top: auto; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+    .format-picker select {
+      width: 100%; padding: 9px 11px; border-radius: 8px; cursor: pointer;
+      background: var(--panel-2); color: var(--txt); border: 1px solid var(--line);
+      font-size: 13.5px; font-weight: 550;
+    }
+    .platform .format-picker + .btn { margin-top: 8px; }
     .platform .file-row + .file-row { margin-top: -8px; }
     .platform.recommended { border-color: var(--ghost-line); }
     .install-notes { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; }
@@ -410,7 +422,12 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/></svg>
           <span id="hero-download-label">Download Muster</span>
         </a>
-        <a class="btn btn-ghost" id="hero-appimage" href="https://github.com/saiphanindra1010/muster/releases/latest" hidden>Linux AppImage (portable)</a>
+        <select class="os-picker" id="os-picker" aria-label="Choose your system">
+          <option value="windows">Windows</option>
+          <option value="mac">macOS</option>
+          <option value="linux-deb">Linux (.deb)</option>
+          <option value="linux-appimage">Linux (AppImage)</option>
+        </select>
         <a class="btn btn-ghost" href="#how">How it works</a>
       </div>
       <p class="hero-meta" id="release-note">Free for macOS, Windows, and Linux. No account or API key required.</p>
@@ -578,8 +595,13 @@
           <p>Two options, same app. Ubuntu and Debian users: take the `.deb` installer. Every other distro: take the portable AppImage — download it, allow executing it, and double-click. The AppImage build also updates itself inside the app.</p>
           <div class="file-row"><span data-file="linux-deb">Latest release</span> <span class="file-size" data-size="linux-deb" hidden></span></div>
           <div class="file-row"><span data-file="linux-appimage">Latest release</span> <span class="file-size" data-size="linux-appimage" hidden></span></div>
-          <a class="btn btn-ghost" data-download-variant="linux-deb" href="https://github.com/saiphanindra1010/muster/releases/latest">Download .deb (Ubuntu / Debian)</a>
-          <a class="btn btn-ghost" data-download-variant="linux-appimage" href="https://github.com/saiphanindra1010/muster/releases/latest">Download AppImage (any distro)</a>
+          <label class="format-picker">Choose format
+            <select id="linux-format" aria-label="Choose Linux format">
+              <option value="linux-deb" selected>.deb — Ubuntu / Debian (recommended)</option>
+              <option value="linux-appimage">.AppImage — any distro (portable)</option>
+            </select>
+          </label>
+          <a class="btn btn-ghost" id="linux-download" href="https://github.com/saiphanindra1010/muster/releases/latest">Download .deb</a>
         </article>
       </div>
       <div class="install-notes">
@@ -670,6 +692,37 @@
         "linux-deb": { exts: [".deb"] },
         "linux-appimage": { exts: [".appimage"] }
       };
+      var HERO_LABELS = {
+        mac: "Download for macOS",
+        windows: "Download for Windows",
+        "linux-deb": "Download for Linux (.deb)",
+        "linux-appimage": "Download for Linux (AppImage)"
+      };
+      var FALLBACK_URL = "https://github.com/saiphanindra1010/muster/releases/latest";
+      var assetsByVariant = {};
+      var heroPicker = document.getElementById("os-picker");
+      var linuxPicker = document.getElementById("linux-format");
+
+      function variantUrl(variant) {
+        var a = assetsByVariant[variant];
+        return a && a.browser_download_url ? a.browser_download_url : FALLBACK_URL;
+      }
+      function syncHero() {
+        if (!heroPicker) return;
+        var label = document.getElementById("hero-download-label");
+        if (label) label.textContent = HERO_LABELS[heroPicker.value] || "Download Muster";
+        document.querySelectorAll("[data-download-hero]").forEach(function (a) {
+          a.setAttribute("href", variantUrl(heroPicker.value));
+        });
+      }
+      function syncLinuxCard() {
+        var btn = document.getElementById("linux-download");
+        if (!btn || !linuxPicker) return;
+        btn.setAttribute("href", variantUrl(linuxPicker.value));
+        btn.textContent = linuxPicker.value === "linux-appimage" ? "Download AppImage" : "Download .deb";
+      }
+      if (heroPicker) heroPicker.addEventListener("change", syncHero);
+      if (linuxPicker) linuxPicker.addEventListener("change", syncLinuxCard);
 
       function detectPlatform() {
         var ua = (navigator.userAgent || "") + " " + ((navigator.userAgentData && navigator.userAgentData.platform) || "");
@@ -690,14 +743,14 @@
         if (label) label.textContent = PLATFORMS[mine].label;
         // The detected OS card gets the primary button; the others stay ghost.
         // On Linux the .deb is primary (double-click install); the portable
-        // AppImage appears next to the hero button as the alternative.
+        // AppImage is one pick away in both dropdowns.
         var mineBtn = mine === "linux"
-          ? document.querySelector('[data-download-variant="linux-deb"]')
+          ? document.getElementById("linux-download")
           : document.querySelector('[data-download="' + mine + '"]');
         if (mineBtn) { mineBtn.classList.remove("btn-ghost"); mineBtn.classList.add("btn-primary"); }
-        if (mine === "linux") {
-          var appimageBtn = document.getElementById("hero-appimage");
-          if (appimageBtn) appimageBtn.hidden = false;
+        if (heroPicker) {
+          heroPicker.value = mine === "linux" ? "linux-deb" : mine;
+          syncHero();
         }
       }
 
@@ -708,7 +761,6 @@
 
       function applyRelease(release) {
         if (!release || !Array.isArray(release.assets)) return;
-        var heroVariant = mine === "linux" ? "linux-deb" : mine;
         Object.keys(VARIANTS).forEach(function (key) {
           var asset = null;
           for (var i = 0; i < release.assets.length && !asset; i++) {
@@ -718,23 +770,17 @@
             }
           }
           if (!asset || !asset.browser_download_url) return;
-          document.querySelectorAll('[data-download="' + key + '"], [data-download-variant="' + key + '"]').forEach(function (a) {
+          assetsByVariant[key] = asset;
+          document.querySelectorAll('[data-download="' + key + '"]').forEach(function (a) {
             a.setAttribute("href", asset.browser_download_url);
           });
-          if (key === heroVariant) {
-            document.querySelectorAll("[data-download-hero]").forEach(function (a) {
-              a.setAttribute("href", asset.browser_download_url);
-            });
-          }
-          if (key === "linux-appimage") {
-            var heroAppimage = document.getElementById("hero-appimage");
-            if (heroAppimage) heroAppimage.setAttribute("href", asset.browser_download_url);
-          }
           var fileEl = document.querySelector('[data-file="' + key + '"]');
           if (fileEl) fileEl.textContent = asset.name;
           var sizeEl = document.querySelector('[data-size="' + key + '"]');
           if (sizeEl) { sizeEl.textContent = formatSize(asset.size); sizeEl.hidden = false; }
         });
+        syncHero();
+        syncLinuxCard();
         var note = document.getElementById("release-note");
         if (note && release.tag_name) {
           note.textContent = release.tag_name + ". Free for macOS, Windows, and Linux. No account or API key required.";
