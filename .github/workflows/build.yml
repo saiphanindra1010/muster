@@ -175,14 +175,21 @@ jobs:
       - name: Build updater metadata (latest.json)
         run: python3 scripts/make_latest_json.py --tag "${{ github.ref_name }}" --dir installers --out installers/latest.json
 
+      # Artifacts keep bundle subfolders (deb/, macos/, nsis/, appimage/)
+      # after the multi-pattern upload. Flatten to one folder (all file
+      # names are unique) so the release glob below is unambiguous.
+      - name: Flatten release artifacts
+        run: |
+          mkdir -p flat
+          find installers -type f -exec mv -t flat {} +
+          rm -rf installers
+          mv flat installers
+          ls -la installers
+
       - name: Create a release with all installers
         uses: softprops/action-gh-release@v2
         with:
           draft: false
           generate_release_notes: true
           fail_on_unmatched_files: true
-          # Artifacts keep their bundle subfolders (deb/, macos/, nsis/,
-          # appimage/) after the multi-pattern upload - match recursively.
-          files: |
-            installers/*
-            installers/**/*
+          files: installers/*
