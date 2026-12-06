@@ -305,6 +305,8 @@
     }
     .file-row .file-size { color: var(--faint); }
     .platform .btn { margin-top: auto; width: 100%; }
+    .platform .btn + .btn { margin-top: 8px; }
+    .platform .file-row + .file-row { margin-top: -8px; }
     .platform.recommended { border-color: var(--ghost-line); }
     .install-notes { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; }
     .install-notes p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--faint); max-width: 720px; }
@@ -408,6 +410,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/></svg>
           <span id="hero-download-label">Download Muster</span>
         </a>
+        <a class="btn btn-ghost" id="hero-appimage" href="https://github.com/saiphanindra1010/muster/releases/latest" hidden>Linux AppImage (portable)</a>
         <a class="btn btn-ghost" href="#how">How it works</a>
       </div>
       <p class="hero-meta" id="release-note">Free for macOS, Windows, and Linux. No account or API key required.</p>
@@ -432,7 +435,7 @@
         </div>
         <div class="fact">
           <dt>Three systems</dt>
-          <dd>Available for macOS, Windows, and Linux, with one installer for each system.</dd>
+          <dd>Available for macOS and Windows, plus two Linux options: a `.deb` installer and a portable AppImage.</dd>
         </div>
       </dl>
     </div>
@@ -572,9 +575,11 @@
             <h3>Linux</h3>
             <span class="your-system" data-your-system="linux" hidden>Your system</span>
           </div>
-          <p>Install the package with your software center or with apt. An AppImage is included in every release.</p>
-          <div class="file-row"><span data-file="linux">Latest release</span> <span class="file-size" data-size="linux" hidden></span></div>
-          <a class="btn btn-ghost" data-download="linux" href="https://github.com/saiphanindra1010/muster/releases/latest">Download for Linux</a>
+          <p>Two options, same app. Ubuntu and Debian users: take the `.deb` installer. Every other distro: take the portable AppImage — download it, allow executing it, and double-click. The AppImage build also updates itself inside the app.</p>
+          <div class="file-row"><span data-file="linux-deb">Latest release</span> <span class="file-size" data-size="linux-deb" hidden></span></div>
+          <div class="file-row"><span data-file="linux-appimage">Latest release</span> <span class="file-size" data-size="linux-appimage" hidden></span></div>
+          <a class="btn btn-ghost" data-download-variant="linux-deb" href="https://github.com/saiphanindra1010/muster/releases/latest">Download .deb (Ubuntu / Debian)</a>
+          <a class="btn btn-ghost" data-download-variant="linux-appimage" href="https://github.com/saiphanindra1010/muster/releases/latest">Download AppImage (any distro)</a>
         </article>
       </div>
       <div class="install-notes">
@@ -652,7 +657,18 @@
       var PLATFORMS = {
         mac: { exts: [".dmg"], label: "Download for macOS" },
         windows: { exts: [".exe"], label: "Download for Windows" },
-        linux: { exts: [".deb", ".appimage"], label: "Download for Linux" }
+        linux: { exts: [".deb"], label: "Download for Linux" }
+      };
+      /* Linux ships two formats with different audiences, so each gets its
+         own button instead of "first matching asset wins": .deb for
+         Ubuntu/Debian (double-click install), .AppImage portable for every
+         other distro. The hero button on Linux points at the .deb; the
+         AppImage is offered next to it as the alternative. */
+      var VARIANTS = {
+        mac: { exts: [".dmg"] },
+        windows: { exts: [".exe"] },
+        "linux-deb": { exts: [".deb"] },
+        "linux-appimage": { exts: [".appimage"] }
       };
 
       function detectPlatform() {
@@ -673,8 +689,16 @@
         var label = document.getElementById("hero-download-label");
         if (label) label.textContent = PLATFORMS[mine].label;
         // The detected OS card gets the primary button; the others stay ghost.
-        var mineBtn = document.querySelector('[data-download="' + mine + '"]');
+        // On Linux the .deb is primary (double-click install); the portable
+        // AppImage appears next to the hero button as the alternative.
+        var mineBtn = mine === "linux"
+          ? document.querySelector('[data-download-variant="linux-deb"]')
+          : document.querySelector('[data-download="' + mine + '"]');
         if (mineBtn) { mineBtn.classList.remove("btn-ghost"); mineBtn.classList.add("btn-primary"); }
+        if (mine === "linux") {
+          var appimageBtn = document.getElementById("hero-appimage");
+          if (appimageBtn) appimageBtn.hidden = false;
+        }
       }
 
       function formatSize(bytes) {
@@ -684,22 +708,27 @@
 
       function applyRelease(release) {
         if (!release || !Array.isArray(release.assets)) return;
-        Object.keys(PLATFORMS).forEach(function (key) {
+        var heroVariant = mine === "linux" ? "linux-deb" : mine;
+        Object.keys(VARIANTS).forEach(function (key) {
           var asset = null;
           for (var i = 0; i < release.assets.length && !asset; i++) {
             var name = String(release.assets[i].name || "").toLowerCase();
-            for (var j = 0; j < PLATFORMS[key].exts.length; j++) {
-              if (name.slice(-PLATFORMS[key].exts[j].length) === PLATFORMS[key].exts[j]) { asset = release.assets[i]; break; }
+            for (var j = 0; j < VARIANTS[key].exts.length; j++) {
+              if (name.slice(-VARIANTS[key].exts[j].length) === VARIANTS[key].exts[j]) { asset = release.assets[i]; break; }
             }
           }
           if (!asset || !asset.browser_download_url) return;
-          document.querySelectorAll('[data-download="' + key + '"]').forEach(function (a) {
+          document.querySelectorAll('[data-download="' + key + '"], [data-download-variant="' + key + '"]').forEach(function (a) {
             a.setAttribute("href", asset.browser_download_url);
           });
-          if (key === mine) {
+          if (key === heroVariant) {
             document.querySelectorAll("[data-download-hero]").forEach(function (a) {
               a.setAttribute("href", asset.browser_download_url);
             });
+          }
+          if (key === "linux-appimage") {
+            var heroAppimage = document.getElementById("hero-appimage");
+            if (heroAppimage) heroAppimage.setAttribute("href", asset.browser_download_url);
           }
           var fileEl = document.querySelector('[data-file="' + key + '"]');
           if (fileEl) fileEl.textContent = asset.name;
