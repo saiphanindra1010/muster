@@ -145,6 +145,7 @@ jobs:
             src-tauri/target/release/bundle/macos/*.tar.gz.sig
             src-tauri/target/release/bundle/nsis/*.zip
             src-tauri/target/release/bundle/nsis/*.zip.sig
+            src-tauri/target/release/bundle/nsis/*.exe.sig
             src-tauri/target/release/bundle/appimage/*.AppImage.sig
             src-tauri/target/release/bundle/deb/*.deb.sig
           if-no-files-found: error
@@ -180,4 +181,8 @@ jobs:
           draft: false
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: installers/*
+          # Artifacts keep their bundle subfolders (deb/, macos/, nsis/,
+          # appimage/) after the multi-pattern upload - match recursively.
+          files: |
+            installers/*
+            installers/**/*

@@ -23,7 +23,7 @@ def platform_for(name: str) -> str | None:
         return "linux-x86_64"
     if n.endswith(".tar.gz"):
         return "darwin-aarch64"
-    if n.endswith(".nsis.zip") or n.endswith(".zip"):
+    if n.endswith(".nsis.zip") or n.endswith("-setup.exe"):
         return "windows-x86_64"
     return None
 
